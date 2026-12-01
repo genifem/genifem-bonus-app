@@ -299,7 +299,10 @@
     "pushBlocked": "Notifications are blocked for Crew Stars in your phone's settings.",
     "openSettings": "Open settings",
     "pushAllow": "Allow notifications on this phone",
-    "pushNotSaved": "We couldn't save that. Try again."
+    "pushNotSaved": "We couldn't save that. Try again.",
+    "privacy": "Privacy policy",
+    "deleteAccount": "Delete my account",
+    "opensInBrowser": "Opens in your browser"
   },
   "soon": {
     "title": "On its way ✨",

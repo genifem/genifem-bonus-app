@@ -39,6 +39,10 @@ import { usePush } from "@/lib/usePush";
 
 type Direction = "received" | "sent";
 
+/** The public pages the app stores require the app itself to link to (plan G13). */
+const PRIVACY_URL = "https://stars.genifem.com/privacy";
+const DELETE_ACCOUNT_URL = "https://stars.genifem.com/delete-account";
+
 function Stat({ value, label, coin = false }: { value: string; label: string; coin?: boolean }) {
   return (
     <View accessible accessibilityLabel={`${value} ${label}`} style={styles.stat}>
@@ -146,8 +150,9 @@ function NotificationsSetting() {
  * earned all time and this month and shout-outs given (`shoutouts_given` on the summary),
  * the badge grid (CR-33), their latest shout-outs received and sent, the way to the
  * leaderboard and the month's awards (CR-35, CR-36), to My rewards (CR-27; for a GM the only
- * way, MG-09) and to notifications, and settings: the language, notifications on or off, and
- * signing out.
+ * way, MG-09) and to notifications, and settings: the language, notifications on or off, the
+ * privacy policy and how to delete the account (web pages the app stores require a link to,
+ * G13), and signing out.
  *
  * The language changes on screen at once (NF-02) and is then saved to the profile, so the
  * texts and the next phone this person signs in on use it too. A save that fails says so,
@@ -384,6 +389,34 @@ export function Profile() {
             <LanguageSwitch onChange={chooseLanguage} />
           </Row>
           <NotificationsSetting />
+          <Touchable
+            accessibilityRole="link"
+            accessibilityLabel={t("profile.privacy")}
+            accessibilityHint={t("profile.opensInBrowser")}
+            onPress={() => void Linking.openURL(PRIVACY_URL)}
+          >
+            <Row>
+              <Icon name="lock" size={20} />
+              <T weight={700} style={{ flex: 1 }}>
+                {t("profile.privacy")}
+              </T>
+              <Icon name="chev" size={16} color={colors.muted} />
+            </Row>
+          </Touchable>
+          <Touchable
+            accessibilityRole="link"
+            accessibilityLabel={t("profile.deleteAccount")}
+            accessibilityHint={t("profile.opensInBrowser")}
+            onPress={() => void Linking.openURL(DELETE_ACCOUNT_URL)}
+          >
+            <Row>
+              <Icon name="user" size={20} />
+              <T weight={700} style={{ flex: 1 }}>
+                {t("profile.deleteAccount")}
+              </T>
+              <Icon name="chev" size={16} color={colors.muted} />
+            </Row>
+          </Touchable>
           <Touchable accessibilityRole="button" accessibilityLabel={t("common.signOut")} onPress={() => void signOut()}>
             <Row last>
               <Icon name="logout" size={20} color={colors.brandInk} />
