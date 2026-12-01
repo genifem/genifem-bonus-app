@@ -19,6 +19,7 @@ import {
   readPermission,
   registerThisPhone,
   showWhileOpen,
+  tokenWatch,
   wasOffered,
 } from "@/lib/push";
 import { type Group, notificationDestination } from "@/lib/routes";
@@ -72,6 +73,11 @@ export function PushProvider({ children }: { children: ReactNode }) {
   const enabling = useRef<Promise<PushPermission> | null>(null);
   // Who this phone has been handed to the API for, in this run of the app.
   const registered = useRef<string | null>(null);
+  // The registration in flight, so sign-in, the switch, coming back to the app and a new token
+  // never hand the token over twice at once.
+  const registering = useRef<{ personId: string; run: Promise<void> } | null>(null);
+  // Which token announcements are a new token rather than a fetch announcing itself (push.ts).
+  const [tokenIsNew] = useState(tokenWatch);
 
   // Signed out, or someone else signed in: register again for them, and an offer still open
   // for the last person is answered "not now".
@@ -84,7 +90,20 @@ export function PushProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async () => {
     if (!personId || registered.current === personId) return;
-    if (await registerThisPhone(channel)) registered.current = personId;
+    const inFlight = registering.current;
+    if (inFlight?.personId === personId) return inFlight.run;
+    const entry = {
+      personId,
+      run: (async () => {
+        if (await registerThisPhone(channel)) registered.current = personId;
+      })(),
+    };
+    registering.current = entry;
+    try {
+      await entry.run;
+    } finally {
+      if (registering.current === entry) registering.current = null;
+    }
   }, [personId, channel]);
 
   const offer = useCallback(
@@ -161,16 +180,18 @@ export function PushProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [personId, wanted, register]);
 
-  // The OS gave the phone a new token: hand that one over instead.
+  // The OS gave the phone a new token: hand that one over instead. Every fetch announces the
+  // token too, registering's own included, so only a different token counts.
   useEffect(() => {
     const notifications = notificationsModule();
     if (!notifications || !personId || !wanted || permission !== "granted") return;
-    const subscription = notifications.addPushTokenListener(() => {
+    const subscription = notifications.addPushTokenListener(({ data }) => {
+      if (!tokenIsNew(data)) return;
       registered.current = null;
       void register();
     });
     return () => subscription.remove();
-  }, [personId, wanted, permission, register]);
+  }, [personId, wanted, permission, register, tokenIsNew]);
 
   // A push while the app is open: a banner, and the unread count on the bell.
   useEffect(() => {

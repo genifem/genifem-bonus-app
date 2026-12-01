@@ -80,6 +80,23 @@ export function pushTapOf(data: unknown): PushTap {
   };
 }
 
+/**
+ * Tells which token announcements (`addPushTokenListener`) mean the OS really issued a new
+ * token. Every token fetch announces the token again, the app's own fetch while registering
+ * included (expo-notifications does so on Android), so answering each announcement with a
+ * registration would fetch, announce and register forever. Only a token different from the
+ * last one heard is new; the first one heard is the token being registered as it is announced.
+ */
+export function tokenWatch(): (announced: unknown) => boolean {
+  let last: string | null = null;
+  return (announced) => {
+    const token = typeof announced === "string" ? announced : JSON.stringify(announced ?? null);
+    const before = last;
+    last = token;
+    return before !== null && before !== token;
+  };
+}
+
 /* ---------------------------------------------------------------- the phone */
 
 const logged = new Set<string>();

@@ -13,6 +13,7 @@ import {
   pushPlatform,
   pushTapOf,
   registerThisPhone,
+  tokenWatch,
   wasOffered,
 } from "@/lib/push";
 
@@ -257,5 +258,29 @@ describe("offering pushes", () => {
     await markOffered("ana");
     expect(await wasOffered("ana")).toBe(true);
     expect(await wasOffered("ben")).toBe(false);
+  });
+});
+
+describe("a token the OS announces", () => {
+  // expo-notifications announces the token on every fetch, registering's own included, so a
+  // registration answering every announcement would fetch, announce and register for ever.
+  it("is not new when it is the one being registered, or the same one again", () => {
+    const isNew = tokenWatch();
+    expect(isNew("fcm-1")).toBe(false);
+    for (let i = 0; i < 5; i += 1) expect(isNew("fcm-1")).toBe(false);
+  });
+
+  it("is new when the OS issues a different token, and only once", () => {
+    const isNew = tokenWatch();
+    isNew("fcm-1");
+    expect(isNew("fcm-2")).toBe(true);
+    expect(isNew("fcm-2")).toBe(false);
+  });
+
+  it("compares an iOS token given as an object by its content", () => {
+    const isNew = tokenWatch();
+    isNew({ token: "apns-1" });
+    expect(isNew({ token: "apns-1" })).toBe(false);
+    expect(isNew({ token: "apns-2" })).toBe(true);
   });
 });
