@@ -16,5 +16,5 @@
       "env": { "EXPO_PUBLIC_API_URL": "https://api.stars.genifem.com" }
     }
   },
-  "submit": { "production": {} }
+  "submit": { "production": { "ios": { "ascAppId": "6841643396" } } }
 }
